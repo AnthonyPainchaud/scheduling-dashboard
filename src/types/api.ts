@@ -7,10 +7,13 @@
 
 // --- Auth ------------------------------------------------------------------
 
+export type UserRole = "User" | "Admin";
+
 export interface UserResponse {
   id: string;
   email: string;
   fullName: string;
+  role: UserRole;
   /** ISO-8601 timestamp. */
   createdAt: string;
 }
@@ -57,6 +60,14 @@ export interface CreateResourceRequest {
   capacity: number;
 }
 
+export interface UpdateResourceRequest {
+  name: string;
+  description?: string | null;
+  type: ResourceType;
+  capacity: number;
+  isActive: boolean;
+}
+
 // --- Bookings --------------------------------------------------------------
 
 export type BookingStatus = "Pending" | "Confirmed" | "Cancelled";
@@ -80,6 +91,25 @@ export interface CreateBookingRequest {
   startsAt: string;
   endsAt: string;
   notes?: string | null;
+}
+
+/**
+ * A booking enriched with resource and owner details, returned by the
+ * admin-only all-bookings endpoint (GET /api/v1/admin/bookings).
+ */
+export interface AdminBookingResponse {
+  id: string;
+  resourceId: string;
+  resourceName: string;
+  userId: string;
+  userEmail: string;
+  userFullName: string;
+  startsAt: string;
+  endsAt: string;
+  status: BookingStatus;
+  notes: string | null;
+  createdAt: string;
+  updatedAt: string | null;
 }
 
 // --- Shared ----------------------------------------------------------------

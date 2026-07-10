@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { MyBookingsList } from "@/components/bookings/MyBookingsList";
+import { ErrorState } from "@/components/ui/ErrorState";
 import { getMyBookings } from "@/lib/api/bookings";
 import { getResources } from "@/lib/api/resources";
 import { requireSessionToken } from "@/lib/auth/session";
@@ -28,11 +29,7 @@ export default async function BookingsPage({
   ]);
 
   if (!bookingsResult.ok) {
-    return (
-      <p className="rounded-lg bg-red-50 px-4 py-3 text-sm text-red-700 dark:bg-red-950 dark:text-red-300">
-        Couldn&apos;t load your bookings: {bookingsResult.error.message}
-      </p>
-    );
+    return <ErrorState message={bookingsResult.error.message} retryHref="/bookings" />;
   }
 
   const resourceNames: Record<string, string> = resourcesResult.ok
@@ -41,7 +38,14 @@ export default async function BookingsPage({
 
   return (
     <div>
-      <div className="mb-6 flex items-center justify-between gap-4">
+      {!resourcesResult.ok && (
+        <p className="mb-4 rounded-lg bg-amber-50 px-4 py-3 text-sm text-amber-800 dark:bg-amber-950 dark:text-amber-200">
+          Couldn&apos;t load resource names ({resourcesResult.error.message}); bookings below will show
+          without them.
+        </p>
+      )}
+
+      <div className="mb-6 flex flex-col items-start gap-4 sm:flex-row sm:items-center sm:justify-between">
         <h1 className="text-2xl font-semibold tracking-tight text-zinc-900 dark:text-zinc-50">My bookings</h1>
         <div className="text-sm">
           {showAll ? (

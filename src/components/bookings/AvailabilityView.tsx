@@ -1,9 +1,10 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { useEffect, useMemo, useState, type FormEvent } from "react";
+import { useMemo, useState, type FormEvent } from "react";
 import { buttonClass, fieldClass, labelClass } from "@/components/auth/formStyles";
 import { resourceTypeLabel } from "@/lib/labels";
+import { useIsClient } from "@/lib/useIsClient";
 import type { BookingResponse, ResourceResponse } from "@/types/api";
 
 // Timeline window shown per day.
@@ -29,24 +30,24 @@ export function AvailabilityView({
   horizonDays: number;
 }) {
   const router = useRouter();
-  const [mounted, setMounted] = useState(false);
+  const mounted = useIsClient();
   const [selectedDate, setSelectedDate] = useState(() => startOfDay(new Date()));
-  const [start, setStart] = useState("");
-  const [end, setEnd] = useState("");
+  const [start, setStart] = useState(() => toLocalInput(withHour(selectedDate, 9)));
+  const [end, setEnd] = useState(() => toLocalInput(withHour(selectedDate, 10)));
   const [notes, setNotes] = useState("");
   const [feedback, setFeedback] = useState<Feedback | null>(null);
   const [submitting, setSubmitting] = useState(false);
 
-  // Rendering the timeline depends on the viewer's timezone, so defer it until
-  // after mount to avoid a server/client hydration mismatch.
-  useEffect(() => setMounted(true), []);
-
-  // Default the form to a 09:00–10:00 window on the selected day whenever the day changes.
-  useEffect(() => {
-    const defaultStart = withHour(selectedDate, 9);
-    setStart(toLocalInput(defaultStart));
+  // Reset the form to a 09:00–10:00 default whenever the selected day changes
+  // (the user may then freely edit start/end, e.g. by clicking a slot). This
+  // adjusts state during render rather than in an effect, per React's guidance
+  // on syncing state to a changed value without an extra render pass.
+  const [dateForDefaults, setDateForDefaults] = useState(selectedDate);
+  if (selectedDate !== dateForDefaults) {
+    setDateForDefaults(selectedDate);
+    setStart(toLocalInput(withHour(selectedDate, 9)));
     setEnd(toLocalInput(withHour(selectedDate, 10)));
-  }, [selectedDate]);
+  }
 
   const parsedBookings = useMemo(
     () => bookings.map((b) => ({ start: new Date(b.startsAt), end: new Date(b.endsAt) })),
@@ -66,8 +67,11 @@ export function AvailabilityView({
     return result;
   }, [mounted, selectedDate, parsedBookings]);
 
-  const today = startOfDay(new Date());
-  const maxDate = startOfDay(new Date(Date.now() + horizonDays * 24 * 60 * 60 * 1000));
+  const today = useMemo(() => startOfDay(new Date()), []);
+  const maxDate = useMemo(
+    () => startOfDay(new Date(today.getTime() + horizonDays * 24 * 60 * 60 * 1000)),
+    [today, horizonDays],
+  );
   const canGoPrev = selectedDate > today;
   const canGoNext = selectedDate < maxDate;
 

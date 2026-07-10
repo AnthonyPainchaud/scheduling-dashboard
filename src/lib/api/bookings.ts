@@ -1,7 +1,7 @@
 import "server-only";
 
 import { apiFetch, type ApiResult } from "@/lib/api/client";
-import type { BookingResponse, CreateBookingRequest, PagedResult } from "@/types/api";
+import type { AdminBookingResponse, BookingResponse, CreateBookingRequest, PagedResult } from "@/types/api";
 
 export interface BookingListQuery {
   from?: string;
@@ -9,6 +9,11 @@ export interface BookingListQuery {
   includeCancelled?: boolean;
   page?: number;
   pageSize?: number;
+}
+
+export interface AdminBookingListQuery extends BookingListQuery {
+  resourceId?: string;
+  userId?: string;
 }
 
 function toQueryString(query: BookingListQuery): string {
@@ -48,4 +53,15 @@ export function createBooking(
 
 export function cancelBooking(token: string, id: string): Promise<ApiResult<BookingResponse>> {
   return apiFetch<BookingResponse>(`/api/v1/bookings/${id}/cancel`, { method: "POST", token });
+}
+
+/** Admin only — lists bookings across every resource and user. The API returns 403 for a non-admin token. */
+export function getAllBookingsForAdmin(
+  token: string,
+  query: AdminBookingListQuery = {},
+): Promise<ApiResult<PagedResult<AdminBookingResponse>>> {
+  const params = new URLSearchParams(toQueryString(query));
+  if (query.resourceId) params.set("resourceId", query.resourceId);
+  if (query.userId) params.set("userId", query.userId);
+  return apiFetch<PagedResult<AdminBookingResponse>>(`/api/v1/admin/bookings?${params}`, { token });
 }

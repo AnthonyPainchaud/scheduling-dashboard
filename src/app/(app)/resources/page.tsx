@@ -2,6 +2,7 @@ import type { ReactNode } from "react";
 import Link from "next/link";
 import { ResourceCard } from "@/components/resources/ResourceCard";
 import { NewResourceForm } from "@/components/resources/NewResourceForm";
+import { ErrorState } from "@/components/ui/ErrorState";
 import { getResources } from "@/lib/api/resources";
 import { requireSessionToken } from "@/lib/auth/session";
 
@@ -21,18 +22,14 @@ export default async function ResourcesPage({
   const result = await getResources(token, { page, pageSize: PAGE_SIZE });
 
   if (!result.ok) {
-    return (
-      <p className="rounded-lg bg-red-50 px-4 py-3 text-sm text-red-700 dark:bg-red-950 dark:text-red-300">
-        Couldn&apos;t load resources: {result.error.message}
-      </p>
-    );
+    return <ErrorState message={result.error.message} retryHref="/resources" />;
   }
 
   const { items, totalPages, totalCount } = result.data;
 
   return (
     <div>
-      <div className="mb-6 flex items-start justify-between gap-4">
+      <div className="mb-6 flex flex-col items-start gap-4 sm:flex-row sm:items-start sm:justify-between">
         <div>
           <h1 className="text-2xl font-semibold tracking-tight text-zinc-900 dark:text-zinc-50">Resources</h1>
           <p className="mt-1 text-sm text-zinc-500 dark:text-zinc-400">

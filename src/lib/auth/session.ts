@@ -60,3 +60,17 @@ export async function getCurrentUser(): Promise<UserResponse | null> {
   const result = await getMe(token);
   return result.ok ? result.data : null;
 }
+
+/**
+ * Returns the current user if they are an Admin, or redirects to /login
+ * (no session) or /dashboard (signed in, but not an Admin). This is the real
+ * authorization boundary for admin pages — the role comes from `/me`, which
+ * itself reflects the JWT-authenticated session, not anything client-supplied.
+ * `proxy.ts` only does a cheap optimistic redirect; this is what's definitive.
+ */
+export async function requireAdmin(): Promise<UserResponse> {
+  const user = await getCurrentUser();
+  if (!user) redirect("/login");
+  if (user.role !== "Admin") redirect("/dashboard");
+  return user;
+}

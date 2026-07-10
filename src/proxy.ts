@@ -31,5 +31,8 @@ export function proxy(request: NextRequest) {
 }
 
 export const config = {
-  matcher: ["/dashboard/:path*", "/resources/:path*", "/bookings/:path*", "/login", "/register"],
+  // /admin/:path* only gets the cheap "is there a session at all" check here —
+  // the actual Admin-role check happens server-side in (app)/admin/layout.tsx
+  // via requireAdmin(), since role isn't decodable from the opaque cookie value.
+  matcher: ["/dashboard/:path*", "/resources/:path*", "/bookings/:path*", "/admin/:path*", "/login", "/register"],
 };
